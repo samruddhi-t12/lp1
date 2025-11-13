@@ -1,0 +1,108 @@
+package SLP1;
+import java.util.Scanner;
+public class pri_np {
+
+	public static void main(String[] args) {
+   
+
+		 // Import Scanner for user input
+
+		   
+		        Scanner sc = new Scanner(System.in);   // Create Scanner object
+
+		        // Input number of processes
+		        System.out.print("Enter number of processes: ");
+		        int n = sc.nextInt();
+
+		        // Declare arrays for process data
+		        int[] processID = new int[n];
+		        int[] arrivalTime = new int[n];
+		        int[] burstTime = new int[n];
+		        int[] priority = new int[n];
+		        int[] completionTime = new int[n];
+		        int[] turnaroundTime = new int[n];
+		        int[] waitingTime = new int[n];
+		        int[] responseTime = new int[n];          // <--- Added Array for RT
+		        boolean[] isCompleted = new boolean[n];  
+
+		        // Input process details
+		        for (int i = 0; i < n; i++) {
+		            processID[i] = i + 1;
+
+		            System.out.print("Enter arrival time for P" + processID[i] + ": ");
+		            arrivalTime[i] = sc.nextInt();
+
+		            System.out.print("Enter burst time for P" + processID[i] + ": ");
+		            burstTime[i] = sc.nextInt();
+
+		            System.out.print("Enter priority for P" + processID[i] + " (smaller number = higher priority): ");
+		            priority[i] = sc.nextInt();
+		        }
+
+		        // Initialize scheduling variables
+		        int completed = 0;        
+		        int currentTime = 0;      
+		        float totalTAT = 0, totalWT = 0, totalRT = 0;  // <--- Added totalRT
+
+		        // Scheduling loop
+		        while (completed != n) {
+		            int currentProcess = -1;             
+		            int highestPriority = Integer.MAX_VALUE;  
+
+		            // Select process with highest priority that has arrived
+		            for (int i = 0; i < n; i++) {
+		                if (arrivalTime[i] <= currentTime && !isCompleted[i]) {
+		                    if (priority[i] < highestPriority) {
+		                        highestPriority = priority[i];
+		                        currentProcess = i;
+		                    }
+		                }
+		            }
+
+		            //  If no process has arrived, CPU is idle
+		            if (currentProcess == -1) {
+		                currentTime++;  
+		                continue;
+		            }
+
+		            // --- CALCULATE RESPONSE TIME HERE (Before Execution) ---
+		            // RT = Current Time (Start of execution) - Arrival Time
+		            responseTime[currentProcess] = currentTime - arrivalTime[currentProcess];
+		            totalRT += responseTime[currentProcess];
+
+		            //  Execute the selected process (non-preemptive)
+		            currentTime += burstTime[currentProcess];
+		            completionTime[currentProcess] = currentTime;   
+
+		            //  Calculate TAT and WT
+		            turnaroundTime[currentProcess] = completionTime[currentProcess] - arrivalTime[currentProcess];
+		            waitingTime[currentProcess] = turnaroundTime[currentProcess] - burstTime[currentProcess];
+
+		            //  Mark process as completed
+		            isCompleted[currentProcess] = true;
+		            completed++;
+
+		            // Add to totals
+		            totalTAT += turnaroundTime[currentProcess];
+		            totalWT += waitingTime[currentProcess];
+		        }
+
+		        //  Display output
+		        System.out.println("\nProcess\tAT\tBT\tPri\tCT\tTAT\tWT\tRT");
+		        for (int i = 0; i < n; i++) {
+		            System.out.println("P" + processID[i] + "\t" + arrivalTime[i] + "\t" + burstTime[i] + "\t" +
+		                    priority[i] + "\t" + completionTime[i] + "\t" + turnaroundTime[i] + "\t" + 
+		                    waitingTime[i] + "\t" + responseTime[i]);
+		        }
+
+		        // Print average times
+		        System.out.printf("\nAverage Turnaround Time: %.2f", totalTAT / n);
+		        System.out.printf("\nAverage Waiting Time: %.2f", totalWT / n);
+		        System.out.printf("\nAverage Response Time: %.2f\n", totalRT / n); // <--- Print Avg RT
+
+		        sc.close();   
+
+
+	}
+
+}

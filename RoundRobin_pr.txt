@@ -1,0 +1,130 @@
+package SLP1;
+import java.util.Scanner;
+import java.util.LinkedList;
+import java.util.Queue;
+
+public class RoundRobin_pr {
+
+	public static void main(String[] args) {
+		// TODO Auto-generated method stub
+				        Scanner sc = new Scanner(System.in);
+
+		        // Input
+		        System.out.print("Enter number of processes: ");
+		        int n = sc.nextInt();
+
+		        int[] processID = new int[n];
+		        int[] arrivalTime = new int[n];
+		        int[] burstTime = new int[n];
+		        int[] remainingTime = new int[n];
+		        int[] completionTime = new int[n];
+		        int[] turnaroundTime = new int[n];
+		        int[] waitingTime = new int[n];
+		        int[] responseTime = new int[n];
+		        boolean[] firstExecution = new boolean[n];
+		        boolean[] isInQueue = new boolean[n]; // To prevent double adding to queue
+
+		        for (int i = 0; i < n; i++) {
+		            processID[i] = i + 1;
+		            System.out.print("Enter AT for P" + (i + 1) + ": ");
+		            arrivalTime[i] = sc.nextInt();
+		            System.out.print("Enter BT for P" + (i + 1) + ": ");
+		            burstTime[i] = sc.nextInt();
+		            remainingTime[i] = burstTime[i];
+		            firstExecution[i] = true;
+		            isInQueue[i] = false;
+		        }
+
+		        System.out.print("Enter Time Quantum: ");
+		        int quantum = sc.nextInt();
+
+		        // Queue for Round Robin
+		        Queue<Integer> readyQueue = new LinkedList<>();
+
+		        int currentTime = 0;
+		        int completed = 0;
+		        
+		        // Add processes that arrive at time 0
+		        // (Usually just P1, but check all)
+		        for(int i=0; i<n; i++) {
+		            if(arrivalTime[i] <= currentTime && !isInQueue[i]) {
+		                readyQueue.add(i);
+		                isInQueue[i] = true;
+		            }
+		        }
+
+		        while (completed < n) {
+		            if (readyQueue.isEmpty()) {
+		                // If queue is empty, CPU is idle. Move time to next arrival.
+		                currentTime++;
+		                // Check for new arrivals
+		                for(int i=0; i<n; i++) {
+		                    if(arrivalTime[i] <= currentTime && remainingTime[i] > 0 && !isInQueue[i]) {
+		                        readyQueue.add(i);
+		                        isInQueue[i] = true;
+		                    }
+		                }
+		                continue;
+		            }
+
+		            // Pick process from front of queue
+		            int i = readyQueue.poll();
+		            isInQueue[i] = false; // Technically it's in CPU now, not Queue
+
+		            // Response Time (First touch)
+		            if (firstExecution[i]) {
+		                responseTime[i] = currentTime - arrivalTime[i];
+		                firstExecution[i] = false;
+		            }
+
+		            // Execute logic
+		            int timeSlice = Math.min(remainingTime[i], quantum);
+		            
+		            // Move time forward
+		            currentTime += timeSlice;
+		            remainingTime[i] -= timeSlice;
+
+		            // IMPORTANT: Check for NEW arrivals before adding the current process back
+		            // This matches the video logic: (Arrivals > Preempted Process)
+		            for(int j=0; j<n; j++) {
+		                if(arrivalTime[j] <= currentTime && remainingTime[j] > 0 && !isInQueue[j] && j != i) {
+		                    readyQueue.add(j);
+		                    isInQueue[j] = true;
+		                }
+		            }
+
+		            // If process is not finished, add it back to queue
+		            if (remainingTime[i] > 0) {
+		                readyQueue.add(i);
+		                isInQueue[i] = true;
+		            } else {
+		                // Process finished
+		                completed++;
+		                completionTime[i] = currentTime;
+		                turnaroundTime[i] = completionTime[i] - arrivalTime[i];
+		                waitingTime[i] = turnaroundTime[i] - burstTime[i];
+		            }
+		        }
+
+		        // Output
+		        System.out.println("\nProcess\tAT\tBT\tCT\tTAT\tWT\tRT");
+		        float totalWT = 0, totalTAT = 0, totalRT = 0;
+		        for (int i = 0; i < n; i++) {
+		            totalWT += waitingTime[i];
+		            totalTAT += turnaroundTime[i];
+		            totalRT += responseTime[i];
+		            System.out.println("P" + processID[i] + "\t" +
+		                    arrivalTime[i] + "\t" +
+		                    burstTime[i] + "\t" +
+		                    completionTime[i] + "\t" +
+		                    turnaroundTime[i] + "\t" +
+		                    waitingTime[i] + "\t" +
+		                    responseTime[i]);
+		        }
+		        
+		        System.out.printf("\nAvg TAT: %.2f", totalTAT/n);
+		        System.out.printf("\nAvg WT: %.2f", totalWT/n);
+		        System.out.printf("\nAvg RT: %.2f\n", totalRT/n);
+		        sc.close();
+		    }
+		}

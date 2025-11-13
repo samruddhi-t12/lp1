@@ -1,0 +1,115 @@
+package SLP1;
+import java.util.Scanner;  // For user input
+
+public class SJF_pr {
+
+	public static void main(String[] args) {
+		// TODO Auto-generated method stub
+		
+				Scanner sc = new Scanner(System.in);
+
+		        // 🧩 Step 1: Input number of processes
+		        System.out.print("Enter number of processes: ");
+		        int n = sc.nextInt();
+
+		        // 🧮 Step 2: Declare arrays
+		        int[] processID = new int[n];
+		        int[] arrivalTime = new int[n];
+		        int[] burstTime = new int[n];
+		        int[] remainingTime = new int[n];
+		        int[] completionTime = new int[n];
+		        int[] turnaroundTime = new int[n];
+		        int[] waitingTime = new int[n];
+		        int[] responseTime = new int[n];
+		        boolean[] isAllocated = new boolean[n]; // <--- NEW: Tracks if process got CPU for the first time
+
+		        // 🧾 Step 3: Take input for each process
+		        for (int i = 0; i < n; i++) {
+		            processID[i] = i + 1;
+		            System.out.print("Enter arrival time for Process " + processID[i] + ": ");
+		            arrivalTime[i] = sc.nextInt();
+		            System.out.print("Enter burst time for Process " + processID[i] + ": ");
+		            burstTime[i] = sc.nextInt();
+		            remainingTime[i] = burstTime[i];
+		            isAllocated[i] = false; // Initialize allocation flag
+		        }
+
+		        // ⚙ Step 4: Initialize variables
+		        int completed = 0;
+		        int currentTime = 0;
+		        float totalWT = 0;
+		        float totalTAT = 0;
+		        float totalRT = 0;
+
+		        // 🔁 Step 5: Main scheduling loop
+		        while (completed != n) {
+		            int currentProcess = -1;
+		            int minRemaining = Integer.MAX_VALUE;
+
+		            // 🔍 Step 6: Select process
+		            for (int i = 0; i < n; i++) {
+		                if (arrivalTime[i] <= currentTime && remainingTime[i] > 0) {
+		                    if (remainingTime[i] < minRemaining) {
+		                        minRemaining = remainingTime[i];
+		                        currentProcess = i;
+		                    } 
+		                    // Tie-breaker: If remaining times are equal, pick the one with earlier Arrival Time
+		                    else if (remainingTime[i] == minRemaining) {
+		                        if (currentProcess == -1 || arrivalTime[i] < arrivalTime[currentProcess]) {
+		                            currentProcess = i;
+		                        }
+		                    }
+		                }
+		            }
+
+		            // ⏳ Step 7: If no process has arrived/is ready, increment currentTime
+		            if (currentProcess == -1) {
+		                currentTime++;
+		                continue;
+		            }
+
+		            // --- FIXED RESPONSE TIME CALCULATION ---
+		            // Only calculate RT if the process is being executed for the very first time
+		            if (!isAllocated[currentProcess]) {
+		                responseTime[currentProcess] = currentTime - arrivalTime[currentProcess];
+		                totalRT += responseTime[currentProcess];
+		                isAllocated[currentProcess] = true;
+		            }
+
+		            // ⚡ Step 8: Execute process for 1 time unit
+		            remainingTime[currentProcess]--;
+		            currentTime++;
+
+		            // ✅ Step 9: If process finishes
+		            if (remainingTime[currentProcess] == 0) {
+		                completed++;
+		                completionTime[currentProcess] = currentTime;
+
+		                turnaroundTime[currentProcess] = completionTime[currentProcess] - arrivalTime[currentProcess];
+		                waitingTime[currentProcess] = turnaroundTime[currentProcess] - burstTime[currentProcess];
+
+		                totalWT += waitingTime[currentProcess];
+		                totalTAT += turnaroundTime[currentProcess];
+		            }
+		        }
+
+		        // 📤 Step 10: Output results
+		        System.out.println("\nProcess\tAT\tBT\tCT\tTAT\tWT\tRT");
+		        for (int i = 0; i < n; i++) {
+		            System.out.println("P" + processID[i] + "\t" +
+		                    arrivalTime[i] + "\t" +
+		                    burstTime[i] + "\t" +
+		                    completionTime[i] + "\t" +
+		                    turnaroundTime[i] + "\t" +
+		                    waitingTime[i] + "\t" +
+		                    responseTime[i]);
+		        }
+
+		        // 🧮 Step 11: Print averages
+		        System.out.printf("\nAverage Turnaround Time: %.2f", totalTAT / n);
+		        System.out.printf("\nAverage Waiting Time: %.2f", totalWT / n);
+		        System.out.printf("\nAverage Response Time: %.2f\n", totalRT / n);
+
+		        sc.close();
+		    }
+		}
